@@ -42,12 +42,12 @@ window.CAMPANA = {
 
   // Datos para transferencia (modal de aporte persona natural)
   transferencia: {
-    nombre: "Trabajo País – Zona El Maitén",
-    correo: "elmaiten.tp@gmail.com",
-    rut: "65.000.000-0",
-    banco: "Banco Estado",
+    nombre: "PUC",
+    correo: "donaciones.uc@uc.cl",
+    rut: "81.698.900-0",
+    banco: "Banco Itaú",
     tipo_cuenta: "Cuenta Corriente",
-    numero_cuenta: "00000000",
+    numero_cuenta: "231392483",
   },
 
   // Categorías de aporte: piezas del salón

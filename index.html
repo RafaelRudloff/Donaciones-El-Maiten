@@ -282,17 +282,8 @@
       </div>
 
       <!-- Paso 3 -->
-      <div class="eyebrow text-slate-500 mt-10">3. Tus datos</div>
-      <div class="mt-4 grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="text-sm font-semibold text-slate-700">Tu nombre <span class="text-slate-400 font-normal">(dejar en blanco para anónimo)</span></label>
-          <input id="nombre" class="field mt-1" placeholder="Ej: María González" />
-        </div>
-        <div>
-          <label class="text-sm font-semibold text-slate-700">Mensaje <span class="text-slate-400 font-normal">(opcional)</span></label>
-          <input id="mensaje" class="field mt-1" placeholder="Una frase para el libro" />
-        </div>
-      </div>
+      <div class="eyebrow text-slate-500 mt-10">3. Mensaje <span class="text-slate-400 font-normal normal-case">(opcional)</span></div>
+      <input id="mensaje" class="field mt-3" placeholder="Una frase para el libro de constructores" />
 
       <button id="registrar" class="btn-disabled w-full mt-8 py-4 rounded-full text-base font-semibold">Registrar aporte de $0 (0%)</button>
       <p class="text-xs text-slate-500 text-center mt-3">El aporte se registra simbólicamente. Para coordinar el pago real, escribinos a <span data-bind="contacto_email" class="navy font-semibold">—</span>.</p>
@@ -358,7 +349,7 @@
         <img src="./logo.png" alt="Trabajo País 2026" class="h-10 w-10 object-contain" onerror="this.style.display='none'" />
         <span>Campaña <strong class="navy">Ayúdanos a compartir la fe</strong> · <strong class="navy">Trabajo País 2026</strong> · <strong class="red">Zona El Maitén</strong></span>
       </div>
-      <div class="text-xs text-slate-500">Sitio de uso libre — replicalo editando <code class="text-red-700">config.js</code></div>
+      <div class="text-xs text-slate-500">© Trabajo País 2026 · Zona El Maitén</div>
     </div>
   </footer>
 
@@ -421,8 +412,8 @@
             <label class="mt-2 cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-2xl p-6 hover:border-navy-700 hover:bg-blue-50/30 transition">
               <input required type="file" name="comprobante" accept="image/*,application/pdf" class="hidden" id="m-file" />
               <div class="text-3xl">📤</div>
-              <div class="font-bold navy mt-1">Subir comprobante</div>
-              <div id="m-file-name" class="text-xs text-slate-500 mt-1">Click para seleccionar archivo</div>
+              <div class="font-bold navy mt-1">Subir foto o PDF del comprobante</div>
+              <div id="m-file-name" class="text-xs text-slate-500 mt-1">Click para seleccionar el archivo</div>
             </label>
           </div>
           <div>
@@ -837,7 +828,6 @@
         if (SB) donantes = await cargarDonantes();
         cerrarModal();
         montoInput.value = '';
-        document.getElementById('nombre').value = '';
         document.getElementById('mensaje').value = '';
         renderTodo();
         toast(`¡Gracias ${nombre}! Tu aporte está registrado 🙏`);
