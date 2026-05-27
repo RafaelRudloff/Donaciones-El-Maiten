@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ayúdanos a compartir la fe · Zona El Maitén · Trabajo País 2026</title>
+  <meta name="description" content="Sumate a construir el salón parroquial de Trabajo País 2026 en El Maitén. Ayúdanos a compartir la fe." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 50: '#eff4ff', 600: '#1d4ed8', 700: '#1e40af', 800: '#1e3a8a', 900: '#172554' },
+            crema: { 50: '#fefbf3', 100: '#fdf6e3', 200: '#fbecd0' },
+            tinta: { 700: '#dc2626', 800: '#b91c1c' },
+          },
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <script>
+    // Forzar arranque en el tope: el navegador intenta restaurar la
+    // posición previa al recargar, y como el 3D se inicializa después
+    // del primer paint el layout cambia y termina en una sección random.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    // Limpiar hash si quedó pegado de una sesión anterior
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+    let userInteracted = false;
+    ['wheel','touchmove','keydown','mousedown'].forEach(ev =>
+      window.addEventListener(ev, () => { userInteracted = true; }, { once: true, passive: true })
+    );
+    const goTop = () => { if (!userInteracted) window.scrollTo(0, 0); };
+    goTop();
+    document.addEventListener('DOMContentLoaded', goTop);
+    window.addEventListener('load', goTop);
+    // Repetir por si el 3D u otras imágenes provocan reflow después del load
+    [50, 200, 500, 1000, 1500].forEach(t => setTimeout(goTop, t));
+  </script>
+  <script src="./config.js"></script>
+  <script src="./salon3d.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; color: #0f172a; background: linear-gradient(180deg, #fefbf3 0%, #fdf6e3 100%); }
+    h1, h2, h3, .display { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.025em; }
+    .eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #1d4ed8; }
+    .btn-primary { background: #1e3a8a; color: white; padding: 0.85rem 1.6rem; border-radius: 9999px; font-weight: 600; transition: all .2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+    .btn-primary:hover { background: #172554; transform: translateY(-1px); }
+    .btn-disabled { background: #cbd5e1; color: white; cursor: not-allowed; }
+    .card { background: white; border-radius: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 20px rgba(15,23,42,0.04); }
+    .stat-card { background: #fefbf3; border: 1px solid #fbecd0; border-radius: 1rem; padding: 1.25rem; }
+    .cat-card { transition: all .2s; cursor: pointer; }
+    .cat-card.selected { border-color: #dc2626; background: #fef2f2; box-shadow: 0 0 0 3px rgba(220,38,38,0.1); }
+    .cat-card.disabled { opacity: 0.55; cursor: not-allowed; }
+    .pct-btn { padding: 0.5rem 0.85rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; font-weight: 600; font-size: 0.875rem; background: white; transition: all .15s; }
+    .pct-btn:hover { border-color: #1e3a8a; color: #1e3a8a; }
+    .progress-bar-bg { background: #fbecd0; border-radius: 9999px; overflow: hidden; }
+    .progress-bar-fill { background: #dc2626; height: 100%; transition: width 1s ease-out; border-radius: 9999px; }
+    .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 0.85rem 1.5rem; border-radius: 9999px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 100; font-size: 0.9rem; }
+    .toast.show { opacity: 1; }
+    #modal.hidden { display: none !important; }
+    #salon-tooltip { white-space: nowrap; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+    .field { width: 100%; padding: 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.85rem; background: white; font-size: 1rem; }
+    .field:focus { outline: none; border-color: #1e3a8a; box-shadow: 0 0 0 3px rgba(30,58,138,0.1); }
+    .red { color: #dc2626; }
+    .navy { color: #1e3a8a; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-crema-50/90 backdrop-blur border-b border-crema-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4 sm:gap-6">
+      <a href="#" class="flex items-center gap-5">
+        <img src="./logo.png" alt="Trabajo País 2026" class="h-28 sm:h-32 w-auto object-contain shrink-0" onerror="this.style.display='none'" />
+        <div class="hidden sm:block">
+          <div class="eyebrow text-[12px]">Campaña</div>
+          <div class="display text-3xl sm:text-4xl font-extrabold text-navy-900 leading-none mt-1">Ayúdanos a compartir la fe</div>
+          <div class="text-tinta-700 text-base sm:text-lg font-bold tracking-wider uppercase mt-2.5 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></svg>
+            Zona <span data-bind="zona">El Maitén</span>
+          </div>
+        </div>
+      </a>
+      <div class="flex-1"></div>
+      <a href="#aportar" class="bg-tinta-700 hover:bg-tinta-800 text-white px-5 py-2.5 rounded-full font-semibold text-sm transition whitespace-nowrap">Quiero donar</a>
+      <a href="#contacto" class="hidden sm:inline-flex bg-white border-2 border-slate-200 hover:border-navy-700 text-navy-800 px-5 py-2 rounded-full font-semibold text-sm transition items-center">Contacto</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12">
+    <div class="grid lg:grid-cols-[1fr,1.15fr] gap-8 lg:gap-10 items-start">
+      <!-- Columna izquierda -->
+      <div class="pt-2">
+        <h1 class="display text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[0.95] tracking-tight">
+          <span class="text-navy-900">Ayúdanos a</span><br/>
+          <span class="red">compartir la fe.</span>
+        </h1>
+        <div class="mt-5 flex items-center gap-2 text-navy-800 font-bold text-sm tracking-wider">
+          <span class="w-8 h-0.5 bg-navy-800"></span>
+          <span data-bind="programa">TRABAJO PAÍS 2026</span>
+        </div>
+        <p class="mt-6 text-slate-700 text-base sm:text-lg max-w-lg leading-relaxed">
+          Cada aporte construye una parte del salón de <strong class="red">Zona <span data-bind="zona">El Maitén</span></strong> que quedará para los vecinos. Tu nombre se marca en una pieza del modelo y entra al libro de constructores.
+        </p>
+        <div class="mt-7 flex gap-3 flex-wrap">
+          <a href="#aportar" class="bg-tinta-700 hover:bg-tinta-800 text-white px-7 py-3.5 rounded-full font-semibold transition shadow-sm">Quiero donar</a>
+          <a href="#empresas" class="bg-white border-2 border-slate-200 hover:border-navy-700 text-navy-800 px-6 py-3 rounded-full font-semibold transition inline-flex items-center gap-2">🏢 Donación empresa</a>
+        </div>
+        <div class="mt-3">
+          <a href="#categorias" class="inline-block bg-white border-2 border-slate-200 hover:border-navy-700 text-navy-800 px-6 py-2.5 rounded-full font-semibold text-sm transition">Ver partes disponibles</a>
+        </div>
+
+        <!-- Mini stats -->
+        <div class="mt-10 grid grid-cols-3 gap-6 max-w-md border-t border-crema-200 pt-6">
+          <div>
+            <div class="eyebrow">Recaudado</div>
+            <div class="display text-2xl font-extrabold text-navy-900 mt-1">$<span id="mini-recaudado">0</span></div>
+          </div>
+          <div>
+            <div class="eyebrow">Avance del salón</div>
+            <div class="display text-2xl font-extrabold red mt-1"><span id="mini-pct">0</span>%</div>
+          </div>
+          <div>
+            <div class="eyebrow">Donantes</div>
+            <div class="display text-2xl font-extrabold text-navy-900 mt-1"><span id="mini-donantes">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna derecha: 3D card -->
+      <div class="rounded-3xl bg-crema-100 border border-crema-200 p-3 shadow-sm">
+        <!-- Warning -->
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2">
+          <span class="text-amber-600">⚠</span>
+          <span>Los valores mostrados son <strong>representativos</strong>. Los precios finales pueden variar según la implementación real del proyecto.</span>
+        </div>
+        <!-- Canvas -->
+        <div class="relative mt-3 rounded-2xl overflow-hidden" style="background: linear-gradient(180deg, #5a8ec4 0%, #82aacf 22%, #b3cbe1 42%, #d8e3ec 54%, #b6c890 60%, #9eb478 100%);">
+          <div id="salon-canvas" class="w-full"></div>
+          <div class="absolute left-3 bottom-3 bg-white/90 backdrop-blur text-navy-800 text-xs font-medium px-3 py-1.5 rounded-full shadow">↻ Arrastra para girar el salón</div>
+          <div id="salon-tooltip" class="pointer-events-none fixed bg-navy-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg opacity-0 transition-opacity z-50" style="transform: translate(-50%, -130%);"></div>
+        </div>
+        <!-- Leyenda -->
+        <div class="mt-3 px-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background:#a67043"></span><span class="text-slate-700 font-medium">Pieza donada</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border border-slate-400 border-dashed"></span><span class="text-slate-700 font-medium">Disponible</span></div>
+          </div>
+          <div class="text-slate-500 italic">Click sobre una pieza disponible para donarla</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONA · mapa de Chile -->
+  <section id="zona" class="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+      <div>
+        <div class="eyebrow">Nuestra zona</div>
+        <h2 class="display text-5xl sm:text-6xl font-extrabold leading-[0.95] mt-2">
+          <span class="text-navy-900">Esta es</span><br/>
+          <span class="text-navy-900">nuestra</span><br/>
+          <span class="red">zona.</span>
+        </h2>
+        <p class="mt-5 text-slate-700 max-w-md text-base sm:text-lg">
+          <strong class="red">El Maitén</strong> es una localidad serrana en la Región de Coquimbo, a la altura de <strong>Ovalle</strong>, cerca del <strong>Valle del Elqui</strong> y subiendo hacia la cordillera. Una comunidad entre cerros áridos, quebradas y cielos limpios donde construiremos juntos el nuevo salón parroquial.
+        </p>
+      </div>
+
+      <!-- Mapa El Maitén -->
+      <div class="flex justify-center">
+        <img src="./mapa-elmaiten.png" alt="Mapa de Chile con El Maitén marcado"
+             class="w-full max-w-md h-auto object-contain"
+             onerror="this.style.display='none'" />
+      </div>
+    </div>
+  </section>
+
+  <!-- PROGRESO -->
+  <section id="progreso" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <div class="card p-8 sm:p-10">
+      <div class="eyebrow">Progreso de la campaña</div>
+      <div class="mt-3 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        <h2 class="display text-3xl sm:text-4xl font-bold text-navy-900">Vamos en <span id="pct-global">0</span>% del salón</h2>
+        <p class="text-slate-600 max-w-sm">Cada peso aportado mueve esta barra y enciende una pieza del modelo 3D.</p>
+      </div>
+      <div class="mt-6 progress-bar-bg h-3">
+        <div id="bar-global" class="progress-bar-fill" style="width:0%"></div>
+      </div>
+      <div class="mt-2 flex justify-between text-sm text-slate-500">
+        <span>$<span id="recaudado">0</span></span>
+        <span>Meta: $<span id="meta-total">0</span></span>
+      </div>
+
+      <div class="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="stat-card">
+          <div class="eyebrow">Salón completado</div>
+          <div class="display text-3xl font-extrabold red mt-2"><span id="kpi-pct">0</span>%</div>
+          <div class="text-xs text-slate-500 mt-1"><span id="kpi-piezas">0</span> piezas</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Total recaudado</div>
+          <div class="display text-3xl font-extrabold navy mt-2">$<span id="kpi-recaudado">0</span></div>
+          <div class="text-xs text-slate-500 mt-1">Aporte simbólico acumulado</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Meta total</div>
+          <div class="display text-3xl font-extrabold navy mt-2">$<span id="kpi-meta">0</span></div>
+          <div class="text-xs text-slate-500 mt-1">Si se llenan todas las piezas</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Constructores</div>
+          <div class="display text-3xl font-extrabold navy mt-2"><span id="kpi-donantes">0</span></div>
+          <div class="text-xs text-slate-500 mt-1">Personas que ya aportaron</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORÍAS -->
+  <section id="categorias" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+    <div class="eyebrow">Categorías de aporte</div>
+    <h2 class="display text-4xl sm:text-5xl font-bold text-navy-900 mt-2">Elige cómo quieres aportar</h2>
+    <p class="mt-3 text-slate-600 max-w-2xl">Cada categoría tiene un costo total. <span class="red font-semibold">Puedes aportar la pieza entera o un porcentaje</span> — cada peso suma.</p>
+
+    <div id="cat-grid" class="mt-8 grid sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+  </section>
+
+  <!-- FORMULARIO APORTE -->
+  <section id="aportar" class="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+    <div class="text-center">
+      <div class="eyebrow">Quiero aportar</div>
+      <h2 class="display text-4xl sm:text-5xl font-bold text-navy-900 mt-2">Quiero aportar</h2>
+      <p class="mt-3 text-slate-600">Elige qué quieres aportar, ingresa el monto y tu nombre quedará marcado en el modelo.</p>
+    </div>
+
+    <div class="card p-6 sm:p-10 mt-10">
+      <!-- Paso 1 -->
+      <div class="eyebrow text-slate-500">1. ¿Qué quieres aportar?</div>
+      <div id="form-cats" class="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+      <!-- Paso 2 -->
+      <div class="eyebrow text-slate-500 mt-10">2. ¿Cuánto quieres aportar?</div>
+      <div id="paso2-info" class="mt-4 bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-slate-700 hidden">
+        Tu aporte irá a <strong id="pieza-asignada" class="navy">—</strong>.<br/>
+        Ya lleva <strong id="pieza-pct" class="red">0%</strong> (<span id="pieza-monto">$0</span>). Falta <span id="pieza-falta">$0</span> para completarla.
+      </div>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-[1fr,auto] gap-3 items-center">
+        <input id="monto" type="number" min="0" step="1000" placeholder="10000" class="field text-lg font-mono" />
+        <div class="flex gap-2">
+          <button class="pct-btn" data-pct="10">10%</button>
+          <button class="pct-btn" data-pct="25">25%</button>
+          <button class="pct-btn" data-pct="50">50%</button>
+          <button class="pct-btn" data-pct="100">100%</button>
+        </div>
+      </div>
+
+      <div class="mt-5 rounded-2xl border border-blue-100 p-5 bg-blue-50/40">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="eyebrow">Tu aporte</div>
+            <div class="mt-1"><span class="display text-3xl font-extrabold red"><span id="tu-pct">0</span>%</span> <span class="text-slate-600">de un/a <span id="tu-cat">—</span></span></div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-500">Costo de uno</div>
+            <div class="display text-xl font-extrabold navy">$<span id="tu-costo">0</span></div>
+          </div>
+        </div>
+        <div class="mt-3 progress-bar-bg h-2"><div id="bar-tu" class="progress-bar-fill" style="width:0%"></div></div>
+      </div>
+
+      <!-- Paso 3 -->
+      <div class="eyebrow text-slate-500 mt-10">3. Tus datos</div>
+      <div class="mt-4 grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-sm font-semibold text-slate-700">Tu nombre <span class="text-slate-400 font-normal">(dejar en blanco para anónimo)</span></label>
+          <input id="nombre" class="field mt-1" placeholder="Ej: María González" />
+        </div>
+        <div>
+          <label class="text-sm font-semibold text-slate-700">Mensaje <span class="text-slate-400 font-normal">(opcional)</span></label>
+          <input id="mensaje" class="field mt-1" placeholder="Una frase para el libro" />
+        </div>
+      </div>
+
+      <button id="registrar" class="btn-disabled w-full mt-8 py-4 rounded-full text-base font-semibold">Registrar aporte de $0 (0%)</button>
+      <p class="text-xs text-slate-500 text-center mt-3">El aporte se registra simbólicamente. Para coordinar el pago real, escribinos a <span data-bind="contacto_email" class="navy font-semibold">—</span>.</p>
+    </div>
+  </section>
+
+  <!-- DONANTES -->
+  <section id="donantes" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+    <div class="eyebrow">Últimos donantes</div>
+    <h2 class="display text-4xl sm:text-5xl font-bold text-navy-900 mt-2">Quienes ya aportaron</h2>
+    <p class="mt-3 text-slate-600">Esta es la pared viva del salón.</p>
+
+    <div id="donantes-lista" class="mt-8 card divide-y divide-crema-200"></div>
+  </section>
+
+  <!-- EMPRESAS -->
+  <section id="empresas" class="max-w-5xl mx-auto px-4 sm:px-6 py-12 text-center">
+    <div class="eyebrow">Donación empresas</div>
+    <h2 class="display text-4xl sm:text-5xl font-bold text-navy-900 mt-2">¿Tu empresa quiere ser parte del salón?</h2>
+    <p class="mt-3 text-slate-600 max-w-2xl mx-auto">Las empresas que aporten verán su logo en el modelo 3D del salón, sobre la pieza apadrinada.</p>
+
+    <div class="card mt-10 p-10 text-center">
+      <div class="w-14 h-14 rounded-full bg-slate-100 grid place-items-center mx-auto text-2xl">🏢</div>
+      <h3 class="display text-2xl font-bold text-navy-800 mt-5">¿Tienes una empresa y quieres aportar?</h3>
+      <p class="mt-4 text-slate-600 max-w-lg mx-auto">Escríbenos a <a class="red font-bold" data-mail-link href="#"><span data-bind="contacto_email">—</span></a> y coordinamos un aporte personalizado para tu empresa, con tu logo visible en el modelo del salón.</p>
+    </div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section id="contacto" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+    <div class="card overflow-hidden grid md:grid-cols-2">
+      <div class="bg-gradient-to-br from-navy-700 to-navy-900 text-white p-10">
+        <div class="eyebrow text-blue-200">¿Tienes una pregunta?</div>
+        <h2 class="display text-4xl font-bold mt-2">Contáctanos</h2>
+        <p class="mt-5 text-blue-100">Puedes escribirnos directamente al mail <a class="underline font-semibold" data-mail-link href="#"><span data-bind="contacto_email">—</span></a> o mandarnos un mensaje desde acá.</p>
+      </div>
+      <div class="p-10 bg-crema-50">
+        <h3 class="display text-2xl font-bold text-navy-900">Envíanos un mensaje</h3>
+        <p class="text-sm text-slate-500 mt-1">Tu mensaje llega directo al equipo. Te respondemos a la brevedad.</p>
+        <form id="contact-form" class="mt-5 space-y-4">
+          <div>
+            <label class="text-sm font-semibold text-slate-700">Tu nombre *</label>
+            <input required name="nombre" class="field mt-1" placeholder="Ej: María González" />
+          </div>
+          <div>
+            <label class="text-sm font-semibold text-slate-700">Tu mail * <span class="text-slate-400 font-normal">(para responderte)</span></label>
+            <input required type="email" name="email" class="field mt-1" placeholder="tu@correo.com" />
+          </div>
+          <div>
+            <label class="text-sm font-semibold text-slate-700">Mensaje *</label>
+            <textarea required name="msg" rows="4" class="field mt-1" placeholder="Cuéntanos en qué te podemos ayudar..."></textarea>
+          </div>
+          <button class="btn-primary w-full justify-center">Enviar mensaje</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-crema-200 mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-sm text-slate-600 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./logo.png" alt="Trabajo País 2026" class="h-10 w-10 object-contain" onerror="this.style.display='none'" />
+        <span>Campaña <strong class="navy">Ayúdanos a compartir la fe</strong> · <strong class="navy">Trabajo País 2026</strong> · <strong class="red">Zona El Maitén</strong></span>
+      </div>
+      <div class="text-xs text-slate-500">Sitio de uso libre — replicalo editando <code class="text-red-700">config.js</code></div>
+    </div>
+  </footer>
+
+  <!-- MODAL APORTE PERSONA NATURAL -->
+  <div id="modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="card max-w-md w-full max-h-[95vh] overflow-y-auto p-7 sm:p-8 relative">
+      <button id="modal-close" class="absolute top-4 right-4 w-8 h-8 grid place-items-center rounded-full hover:bg-slate-100 text-slate-500 text-xl">×</button>
+
+      <!-- PASO 1 -->
+      <div id="paso-1">
+        <div class="eyebrow">Paso 1 de 2</div>
+        <h3 class="display text-3xl font-bold text-navy-900 mt-1">Realiza tu transferencia</h3>
+        <p class="mt-3 text-sm text-slate-600">Aporte de <strong class="red">$<span id="m-monto">0</span></strong> · irá a <strong class="navy" id="m-destino">—</strong></p>
+        <p class="mt-3 text-sm text-slate-600">Copia los datos, haz la transferencia desde tu banco y luego continúa al siguiente paso.</p>
+
+        <dl class="mt-5 bg-crema-50 rounded-2xl p-5 text-sm space-y-2.5">
+          <div class="grid grid-cols-[100px,1fr] gap-2"><dt class="text-slate-500">Nombre</dt><dd class="navy font-semibold" data-tx="nombre"></dd></div>
+          <div class="grid grid-cols-[100px,1fr] gap-2"><dt class="text-slate-500">Correo</dt><dd class="navy font-semibold" data-tx="correo"></dd></div>
+          <div class="grid grid-cols-[100px,1fr] gap-2"><dt class="text-slate-500">RUT</dt><dd class="navy font-semibold" data-tx="rut"></dd></div>
+          <div class="grid grid-cols-[100px,1fr] gap-2"><dt class="text-slate-500">Banco</dt><dd class="navy font-semibold" data-tx="banco"></dd></div>
+          <div class="grid grid-cols-[100px,1fr] gap-2"><dt class="text-slate-500">Tipo de cuenta</dt><dd class="navy font-semibold" data-tx="tipo_cuenta"></dd></div>
+          <div class="grid grid-cols-[100px,1fr] gap-2"><dt class="text-slate-500">N° de cuenta</dt><dd class="navy font-semibold" data-tx="numero_cuenta"></dd></div>
+        </dl>
+
+        <button id="m-copiar" class="w-full mt-5 bg-navy-700 hover:bg-navy-800 text-white py-3 rounded-full font-semibold transition">📋 Copiar datos</button>
+
+        <div class="mt-3 grid grid-cols-2 gap-3">
+          <button id="m-cancelar" class="py-3 rounded-full border border-slate-200 font-semibold hover:bg-slate-50 transition">Cancelar</button>
+          <button id="m-siguiente" class="py-3 rounded-full bg-tinta-700 hover:bg-tinta-800 text-white font-semibold transition">Siguiente paso →</button>
+        </div>
+      </div>
+
+      <!-- PASO 2 -->
+      <div id="paso-2" class="hidden">
+        <div class="eyebrow">Paso 2 de 2</div>
+        <h3 class="display text-3xl font-bold text-navy-900 mt-1">Confirma tu aporte</h3>
+        <p class="mt-3 text-sm text-slate-600">Aporte de <strong class="red">$<span class="m-monto-2">0</span></strong> · irá a <strong class="navy" id="m-destino-2">—</strong></p>
+        <p class="mt-3 text-sm text-slate-600">¿Ya hiciste la transferencia? Ingresa tus datos y sube el comprobante para registrar tu aporte.</p>
+
+        <div class="eyebrow text-slate-500 mt-5">Datos de quien transfiere</div>
+        <form id="form-confirma" class="mt-4 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm font-semibold text-slate-700">Nombre *</label>
+              <input required name="nombre" class="field mt-1" placeholder="Ej: María" />
+            </div>
+            <div>
+              <label class="text-sm font-semibold text-slate-700">Apellido *</label>
+              <input required name="apellido" class="field mt-1" placeholder="Ej: González" />
+            </div>
+          </div>
+          <div>
+            <label class="text-sm font-semibold text-slate-700">RUT *</label>
+            <input required name="rut" class="field mt-1" placeholder="12.345.678-9" />
+            <p class="text-xs text-slate-500 mt-1">Estos datos los usamos solo para verificar la transferencia con el banco. No se muestran públicamente.</p>
+          </div>
+          <div>
+            <label class="text-sm font-semibold text-slate-700">Subir comprobante de transferencia *</label>
+            <p class="text-xs text-slate-500">Imagen (PNG/JPG) o PDF, máximo 3 MB.</p>
+            <label class="mt-2 cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-2xl p-6 hover:border-navy-700 hover:bg-blue-50/30 transition">
+              <input required type="file" name="comprobante" accept="image/*,application/pdf" class="hidden" id="m-file" />
+              <div class="text-3xl">📤</div>
+              <div class="font-bold navy mt-1">Subir comprobante</div>
+              <div id="m-file-name" class="text-xs text-slate-500 mt-1">Click para seleccionar archivo</div>
+            </label>
+          </div>
+          <div>
+            <label class="text-sm font-semibold text-slate-700">Mensaje <span class="text-slate-400 font-normal">(opcional)</span></label>
+            <input name="mensaje" class="field mt-1" placeholder="Una frase para el libro" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <button type="button" id="m-volver" class="py-3 rounded-full border border-slate-200 font-semibold hover:bg-slate-50 transition">← Volver</button>
+            <button id="m-confirmar" type="submit" class="py-3 rounded-full bg-tinta-700 hover:bg-tinta-800 text-white font-semibold transition">Confirmar aporte</button>
+          </div>
+          <p class="text-xs text-slate-500 text-center">Tu aporte queda registrado cuando subas el comprobante. La organización lo verificará y aparecerá en el modelo del salón.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL (oculto · se abre con ?admin=1 en la URL) -->
+  <div id="admin-panel" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4" style="display:none">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="eyebrow">Panel admin</div>
+          <h3 class="display text-xl font-bold text-navy-900 mt-1">Gestión de la campaña</h3>
+        </div>
+        <button id="admin-close" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">×</button>
+      </div>
+
+      <div id="admin-login" class="mt-5">
+        <label class="block text-sm font-medium text-slate-700">Clave de admin</label>
+        <input id="admin-pass" type="password" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="••••••••" autocomplete="off" />
+        <button id="admin-entrar" class="mt-3 w-full btn-primary py-2 rounded-lg font-semibold">Entrar</button>
+        <p class="mt-3 text-xs text-slate-500">Esta clave es una traba simple. La seguridad real depende de las policies de Supabase.</p>
+      </div>
+
+      <div id="admin-area" class="mt-5 hidden">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+          ⚠ Resetear borra <strong>todas las donaciones</strong> de Supabase y los comprobantes subidos. No se puede deshacer.
+        </div>
+        <button id="admin-reset" class="mt-4 w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition">
+          Resetear todas las donaciones
+        </button>
+        <div id="admin-status" class="mt-3 text-sm text-slate-600"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">¡Listo!</div>
+
+  <script>
+  (function(){
+    const C = window.CAMPANA;
+    if(!C) return;
+
+    // Bindings genéricos
+    document.querySelectorAll('[data-bind]').forEach(el => {
+      const k = el.dataset.bind;
+      if (C[k]) el.textContent = C[k];
+    });
+    document.querySelectorAll('[data-mail-link]').forEach(a => a.href = 'mailto:' + C.contacto_email);
+
+    const fmt = n => Number(n).toLocaleString('es-AR');
+
+    // ---- Persistencia: Supabase si está configurado, sino localStorage ----
+    const LS_KEY = 'donantes_elmaiten_v6';
+    const SB = (C.supabase && C.supabase.url && C.supabase.anon_key) ? C.supabase : null;
+    let donantes = [];
+
+    function tiempoRelativo(iso) {
+      const ms = Date.now() - new Date(iso).getTime();
+      const m = Math.floor(ms / 60000);
+      if (m < 1) return 'hace instantes';
+      if (m < 60) return `hace ${m} min`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `hace ${h} h`;
+      const d = Math.floor(h / 24);
+      return `hace ${d} d`;
+    }
+    function fmtHace(d) { return d.creado ? tiempoRelativo(d.creado) : (d.hace || 'hace instantes'); }
+
+    async function sbGet(path) {
+      const r = await fetch(`${SB.url}/rest/v1/${path}`, {
+        headers: { apikey: SB.anon_key, Authorization: `Bearer ${SB.anon_key}` }
+      });
+      if (!r.ok) throw new Error(`Supabase GET ${path}: ${r.status}`);
+      return r.json();
+    }
+    async function sbPost(path, body) {
+      const r = await fetch(`${SB.url}/rest/v1/${path}`, {
+        method: 'POST',
+        headers: {
+          apikey: SB.anon_key, Authorization: `Bearer ${SB.anon_key}`,
+          'Content-Type': 'application/json', Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(body)
+      });
+      if (!r.ok) throw new Error(`Supabase POST ${path}: ${r.status} ${await r.text()}`);
+    }
+    async function sbDelete(path) {
+      const r = await fetch(`${SB.url}/rest/v1/${path}`, {
+        method: 'DELETE',
+        headers: { apikey: SB.anon_key, Authorization: `Bearer ${SB.anon_key}` }
+      });
+      if (!r.ok) throw new Error(`Supabase DELETE ${path}: ${r.status} ${await r.text()}`);
+    }
+    async function sbListComprobantes() {
+      const r = await fetch(`${SB.url}/storage/v1/object/list/comprobantes`, {
+        method: 'POST',
+        headers: {
+          apikey: SB.anon_key, Authorization: `Bearer ${SB.anon_key}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ prefix: '', limit: 1000, offset: 0 })
+      });
+      if (!r.ok) return [];
+      return r.json();
+    }
+    async function sbRemoveComprobantes(names) {
+      if (!names.length) return;
+      const r = await fetch(`${SB.url}/storage/v1/object/comprobantes`, {
+        method: 'DELETE',
+        headers: {
+          apikey: SB.anon_key, Authorization: `Bearer ${SB.anon_key}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ prefixes: names })
+      });
+      if (!r.ok) throw new Error(`Supabase storage DELETE: ${r.status}`);
+    }
+    async function sbUpload(file) {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safe}`;
+      const r = await fetch(`${SB.url}/storage/v1/object/comprobantes/${path}`, {
+        method: 'POST',
+        headers: {
+          apikey: SB.anon_key, Authorization: `Bearer ${SB.anon_key}`,
+          'Content-Type': file.type || 'application/octet-stream'
+        },
+        body: file
+      });
+      if (!r.ok) throw new Error(`Supabase upload: ${r.status}`);
+      return `${SB.url}/storage/v1/object/public/comprobantes/${path}`;
+    }
+
+    async function cargarDonantes() {
+      if (SB) {
+        const rows = await sbGet('donantes?select=*&order=creado.desc&limit=200');
+        return rows.map(r => ({
+          nombre: r.nombre, monto: r.monto, categoria: r.categoria,
+          pieza_idx: r.pieza_idx, porcentaje: r.porcentaje,
+          mensaje: r.mensaje || '', creado: r.creado,
+          comprobante_url: r.comprobante_url || null,
+        }));
+      }
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      return saved || [...C.donantes_iniciales];
+    }
+
+    async function guardarDonante(nuevo, archivo) {
+      if (SB) {
+        let comprobante_url = null;
+        if (archivo && archivo.size) {
+          try { comprobante_url = await sbUpload(archivo); }
+          catch (e) { console.warn('Comprobante no subido:', e); }
+        }
+        await sbPost('donantes', {
+          nombre: nuevo.nombre, monto: nuevo.monto, categoria: nuevo.categoria,
+          pieza_idx: nuevo.pieza_idx, porcentaje: nuevo.porcentaje,
+          mensaje: nuevo.mensaje || null, comprobante_url
+        });
+      } else {
+        donantes.unshift({ ...nuevo, hace: 'hace instantes' });
+        localStorage.setItem(LS_KEY, JSON.stringify(donantes));
+      }
+    }
+
+    // ---- Cálculos ----
+    function statsCategoria(cat) {
+      // Llenamos piezas en orden: pieza 0 primero, etc.
+      const aportes = donantes.filter(d => d.categoria === cat.id);
+      const recaudado = aportes.reduce((s,d) => s + d.monto, 0);
+      // Piezas completas (montos llenos)
+      const piezas = Array.from({length: cat.piezas}, () => 0);
+      aportes.forEach(d => {
+        let restante = d.monto;
+        let i = Math.min(d.pieza_idx ?? 0, cat.piezas - 1);
+        while (restante > 0 && i < cat.piezas) {
+          const falta = Math.max(0, cat.costo - piezas[i]);
+          if (falta === 0) { i++; continue; }
+          const aplicar = Math.min(restante, falta);
+          piezas[i] += aplicar;
+          restante -= aplicar;
+          if (piezas[i] >= cat.costo) i++;
+        }
+      });
+      const completas = piezas.filter(p => p >= cat.costo).length;
+      const meta = cat.costo * cat.piezas;
+      const pct = meta ? Math.min(100, Math.round((recaudado/meta)*100)) : 0;
+      return { aportes, recaudado, piezas, completas, meta, pct };
+    }
+
+    function siguientePieza(cat) {
+      const s = statsCategoria(cat);
+      for (let i=0;i<cat.piezas;i++) if (s.piezas[i] < cat.costo) return { idx: i, llevado: s.piezas[i] };
+      return null; // todas completas
+    }
+
+    function statsGlobal() {
+      let recaudado = 0, meta = 0, completas = 0, totalPiezas = 0;
+      C.categorias.forEach(cat => {
+        const s = statsCategoria(cat);
+        recaudado += s.recaudado; meta += s.meta; completas += s.completas; totalPiezas += cat.piezas;
+      });
+      const pct = meta ? Math.round((recaudado/meta)*100) : 0;
+      return { recaudado, meta, completas, totalPiezas, pct, donantes: donantes.length };
+    }
+
+    // ---- Render: Categorías (sección catálogo) ----
+    function renderCategoriasCatalogo() {
+      const grid = document.getElementById('cat-grid');
+      grid.innerHTML = '';
+      C.categorias.forEach(cat => {
+        const s = statsCategoria(cat);
+        const el = document.createElement('div');
+        el.className = 'card p-5 hover:shadow-lg transition';
+        el.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl grid place-items-center text-xl" style="background:${cat.bg};color:${cat.color}">${cat.icono}</div>
+            <div class="eyebrow" style="color:${cat.color}">${(cat.etiqueta||cat.nombre).toUpperCase()}</div>
+          </div>
+          <div class="display text-xl font-bold mt-3 text-navy-900">${cat.nombre}</div>
+          <div class="display text-2xl font-extrabold red mt-2">$${fmt(cat.costo)}</div>
+          <div class="text-xs text-slate-500">costo total de UNA pieza</div>
+          <p class="mt-3 text-sm text-slate-600">${cat.descripcion}</p>
+          <div class="mt-4 flex justify-between text-xs text-slate-500">
+            <span>${s.pct}% completado</span>
+            <span>${s.completas}/${cat.piezas} piezas</span>
+          </div>
+          <div class="mt-1 progress-bar-bg h-1.5"><div class="progress-bar-fill" style="width:${s.pct}%"></div></div>
+          ${s.completas === cat.piezas ? '<div class="mt-2 text-xs font-semibold text-emerald-700">✓ Todas completas</div>' : ''}
+        `;
+        grid.appendChild(el);
+      });
+    }
+
+    // ---- Render: Formulario - selector de categoría ----
+    let seleccion = null;
+
+    function renderFormCats() {
+      const grid = document.getElementById('form-cats');
+      grid.innerHTML = '';
+      C.categorias.forEach(cat => {
+        const s = statsCategoria(cat);
+        const sig = siguientePieza(cat);
+        const completa = !sig;
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'cat-card text-left card p-4 border-2 border-transparent' + (completa ? ' disabled' : '');
+        el.dataset.cat = cat.id;
+        el.innerHTML = `
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-lg grid place-items-center text-lg" style="background:${cat.bg};color:${cat.color}">${cat.icono}</div>
+            <div class="font-bold text-navy-900 text-sm">${cat.nombre}</div>
+          </div>
+          <div class="mt-2 text-xs text-slate-500">${completa ? '✓ Todas completas' : `${s.completas}/${cat.piezas} listas`}</div>
+        `;
+        if (!completa) el.addEventListener('click', () => seleccionar(cat.id));
+        grid.appendChild(el);
+      });
+    }
+
+    function seleccionar(catId) {
+      seleccion = C.categorias.find(c => c.id === catId);
+      document.querySelectorAll('#form-cats .cat-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.cat === catId);
+      });
+      const sig = siguientePieza(seleccion);
+      if (sig) {
+        const ubic = seleccion.ubicaciones[sig.idx] || `#${sig.idx+1}`;
+        document.getElementById('paso2-info').classList.remove('hidden');
+        document.getElementById('pieza-asignada').textContent = `${seleccion.nombre} · ${ubic}`;
+        const pctPieza = Math.round((sig.llevado/seleccion.costo)*100);
+        document.getElementById('pieza-pct').textContent = pctPieza + '%';
+        document.getElementById('pieza-monto').textContent = '$' + fmt(sig.llevado);
+        document.getElementById('pieza-falta').textContent = '$' + fmt(seleccion.costo - sig.llevado);
+      }
+      document.getElementById('tu-cat').textContent = seleccion.nombre.toLowerCase();
+      document.getElementById('tu-costo').textContent = fmt(seleccion.costo);
+      actualizarAporte();
+    }
+
+    // ---- Monto / porcentajes ----
+    const montoInput = document.getElementById('monto');
+    document.querySelectorAll('.pct-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        if (!seleccion) { toast('Elegí primero qué aportar'); return; }
+        const sig = siguientePieza(seleccion);
+        const falta = sig ? seleccion.costo - sig.llevado : seleccion.costo;
+        montoInput.value = Math.round(falta * (parseInt(b.dataset.pct)/100));
+        actualizarAporte();
+      });
+    });
+    montoInput.addEventListener('input', actualizarAporte);
+
+    function actualizarAporte() {
+      const monto = parseInt(montoInput.value || '0', 10);
+      const costo = seleccion ? seleccion.costo : 0;
+      const piezasCompletas = costo ? Math.floor(monto / costo) : 0;
+      const restoPct = costo ? Math.round(((monto % costo) / costo) * 100) : 0;
+      const pctVisual = costo ? Math.min(100, Math.round((monto / costo) * 100)) : 0;
+      const tuPctEl = document.getElementById('tu-pct');
+      if (piezasCompletas >= 1) {
+        tuPctEl.textContent = restoPct > 0
+          ? `${piezasCompletas} pieza${piezasCompletas>1?'s':''} + ${restoPct}`
+          : `${piezasCompletas} pieza${piezasCompletas>1?'s':''} · 100`;
+      } else {
+        tuPctEl.textContent = pctVisual;
+      }
+      document.getElementById('bar-tu').style.width = pctVisual + '%';
+      const btn = document.getElementById('registrar');
+      const ok = seleccion && monto > 0;
+      const resumen = piezasCompletas >= 1
+        ? `${piezasCompletas} pieza${piezasCompletas>1?'s':''}${restoPct>0?` + ${restoPct}%`:''}`
+        : `${pctVisual}%`;
+      btn.textContent = ok
+        ? `Registrar aporte de $${fmt(monto)} (${resumen})`
+        : (!seleccion ? 'Elegí qué aportar' : (!monto ? 'Ingresá un monto' : 'Registrar'));
+      btn.classList.toggle('btn-disabled', !ok);
+      btn.classList.toggle('btn-primary', ok);
+    }
+
+    // ---- Botón Registrar → abre modal de transferencia ----
+    document.getElementById('registrar').addEventListener('click', () => {
+      const monto = parseInt(montoInput.value || '0', 10);
+      if (!seleccion || !monto) return;
+      const sig = siguientePieza(seleccion);
+      if (!sig) { toast('Esta categoría ya está completa'); return; }
+      abrirModal(monto, sig);
+    });
+
+    // ---- Modal aporte persona natural ----
+    const modal = document.getElementById('modal');
+    let modalCtx = null; // { monto, sig }
+
+    // Bind datos transferencia
+    Object.entries(C.transferencia || {}).forEach(([k, v]) => {
+      document.querySelectorAll(`[data-tx="${k}"]`).forEach(el => el.textContent = v);
+    });
+
+    function abrirModal(monto, sig) {
+      modalCtx = { monto, sig };
+      const ubic = seleccion.ubicaciones[sig.idx] || `#${sig.idx+1}`;
+      const destino = `${seleccion.nombre} · ${ubic}`;
+      document.getElementById('m-monto').textContent = fmt(monto);
+      document.querySelector('.m-monto-2').textContent = fmt(monto);
+      document.getElementById('m-destino').textContent = destino;
+      document.getElementById('m-destino-2').textContent = destino;
+      document.getElementById('paso-1').classList.remove('hidden');
+      document.getElementById('paso-2').classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+    function cerrarModal() {
+      modal.classList.add('hidden');
+      modal.style.display = '';
+      document.body.style.overflow = '';
+      document.getElementById('form-confirma').reset();
+      document.getElementById('m-file-name').textContent = 'Click para seleccionar archivo';
+    }
+    document.getElementById('modal-close').addEventListener('click', cerrarModal);
+    document.getElementById('m-cancelar').addEventListener('click', cerrarModal);
+    modal.addEventListener('click', e => { if (e.target === modal) cerrarModal(); });
+
+    document.getElementById('m-siguiente').addEventListener('click', () => {
+      document.getElementById('paso-1').classList.add('hidden');
+      document.getElementById('paso-2').classList.remove('hidden');
+    });
+    document.getElementById('m-volver').addEventListener('click', () => {
+      document.getElementById('paso-2').classList.add('hidden');
+      document.getElementById('paso-1').classList.remove('hidden');
+    });
+
+    document.getElementById('m-copiar').addEventListener('click', () => {
+      const t = C.transferencia;
+      const txt = `${t.nombre}\nRUT: ${t.rut}\n${t.banco} · ${t.tipo_cuenta}\nN° cuenta: ${t.numero_cuenta}\nCorreo: ${t.correo}`;
+      navigator.clipboard.writeText(txt).then(() => toast('✓ Datos copiados'));
+    });
+
+    document.getElementById('m-file').addEventListener('change', e => {
+      const f = e.target.files[0];
+      document.getElementById('m-file-name').textContent = f ? `✓ ${f.name}` : 'Click para seleccionar archivo';
+    });
+
+    document.getElementById('form-confirma').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!modalCtx) return;
+      const btn = document.getElementById('m-confirmar');
+      const origText = btn.textContent;
+      btn.disabled = true; btn.textContent = SB ? 'Subiendo comprobante…' : 'Guardando…';
+      try {
+        const fd = new FormData(e.target);
+        const file = fd.get('comprobante');
+        const nombre = `${fd.get('nombre')} ${(fd.get('apellido') || '').trim().charAt(0)}.`.trim();
+        const { monto, sig } = modalCtx;
+        const porcentaje = Math.min(100, Math.round((monto/seleccion.costo)*100));
+        const nuevo = {
+          nombre, monto, categoria: seleccion.id, pieza_idx: sig.idx, porcentaje,
+          mensaje: fd.get('mensaje') || ''
+        };
+        await guardarDonante(nuevo, file && file.size ? file : null);
+        if (SB) donantes = await cargarDonantes();
+        cerrarModal();
+        montoInput.value = '';
+        document.getElementById('nombre').value = '';
+        document.getElementById('mensaje').value = '';
+        renderTodo();
+        toast(`¡Gracias ${nombre}! Tu aporte está registrado 🙏`);
+        document.getElementById('donantes').scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        console.error(err);
+        toast('Error al guardar. Intentá de nuevo.');
+      } finally {
+        btn.disabled = false; btn.textContent = origText;
+      }
+    });
+
+    // ---- Render: Donantes ----
+    function iniciales(n) { return n.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase() || '?'; }
+    function colorAvatar(seed) {
+      const colors = ['#1d4ed8','#dc2626','#78350f','#0f766e','#7c3aed','#c2410c','#475569'];
+      let h = 0; for (const ch of seed) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+      return colors[h % colors.length];
+    }
+    function renderDonantes() {
+      const cont = document.getElementById('donantes-lista');
+      cont.innerHTML = '';
+      donantes.forEach(d => {
+        const cat = C.categorias.find(c => c.id === d.categoria);
+        if (!cat) return;
+        const ubic = cat.ubicaciones[d.pieza_idx ?? 0] || '';
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-4 p-5';
+        row.innerHTML = `
+          <div class="w-10 h-10 rounded-full grid place-items-center text-white font-bold text-sm shrink-0" style="background:${colorAvatar(d.nombre)}">${iniciales(d.nombre)}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap justify-between gap-2">
+              <div><span class="font-bold navy">${d.nombre}</span> <span class="text-slate-500 text-sm">aportó $${fmt(d.monto)}</span></div>
+              <div class="text-xs text-slate-400">${fmtHace(d)}</div>
+            </div>
+            <div class="mt-1 text-sm"><span class="red font-bold">${d.porcentaje}%</span> <span class="text-slate-600">de</span> <span class="navy font-semibold">${cat.nombre}${ubic ? ' · '+ubic : ''}</span></div>
+            ${d.mensaje ? `<div class="mt-1 pl-3 border-l-2 border-slate-200 text-sm text-slate-600 italic">"${d.mensaje}"</div>` : ''}
+          </div>
+        `;
+        cont.appendChild(row);
+      });
+      if (!donantes.length) cont.innerHTML = '<div class="p-8 text-center text-slate-500">Todavía no hay aportes. ¡Sé el primero!</div>';
+    }
+
+    // ---- Render: Progreso global ----
+    function renderProgreso() {
+      const g = statsGlobal();
+      document.getElementById('pct-global').textContent = g.pct;
+      document.getElementById('recaudado').textContent = fmt(g.recaudado);
+      document.getElementById('meta-total').textContent = fmt(g.meta);
+      document.getElementById('bar-global').style.width = g.pct + '%';
+      document.getElementById('kpi-pct').textContent = g.pct;
+      document.getElementById('kpi-piezas').textContent = `${g.completas} de ${g.totalPiezas}`;
+      document.getElementById('kpi-recaudado').textContent = fmt(g.recaudado);
+      document.getElementById('kpi-meta').textContent = fmt(g.meta);
+      document.getElementById('kpi-donantes').textContent = g.donantes;
+      // Mini stats hero
+      const mr = document.getElementById('mini-recaudado'); if (mr) mr.textContent = fmt(g.recaudado);
+      const mp = document.getElementById('mini-pct'); if (mp) mp.textContent = g.pct;
+      const md = document.getElementById('mini-donantes'); if (md) md.textContent = g.donantes;
+    }
+
+    // ---- Toast ----
+    let toastTimer;
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // ---- Contact form ----
+    document.getElementById('contact-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = `Hola, soy ${fd.get('nombre')} (${fd.get('email')}):\n\n${fd.get('msg')}`;
+      window.location.href = `mailto:${C.contacto_email}?subject=Consulta%20Trabajo%20Pa%C3%ADs%20El%20Mait%C3%A9n&body=${encodeURIComponent(body)}`;
+    });
+
+    function render3D() {
+      if (!window.salon3D) return;
+      const filled = {};
+      C.categorias.forEach(cat => {
+        const s = statsCategoria(cat);
+        filled[cat.id] = s.piezas.map(p => p >= cat.costo);
+      });
+      window.salon3D.update(filled);
+    }
+
+    function renderTodo() {
+      renderProgreso();
+      renderCategoriasCatalogo();
+      renderFormCats();
+      if (seleccion) seleccionar(seleccion.id);
+      renderDonantes();
+      render3D();
+    }
+
+    // Inicializar 3D con hover + click
+    const tooltipEl = document.getElementById('salon-tooltip');
+    if (window.salon3D && typeof THREE !== 'undefined') {
+      window.salon3D.init(document.getElementById('salon-canvas'), {
+        onHover: (info, pos) => {
+          if (!info) { tooltipEl.style.opacity = '0'; return; }
+          const cat = C.categorias.find(c => c.id === info.catId);
+          if (!cat) return;
+          const ubic = cat.ubicaciones[info.idx] || '';
+          // ¿Ya está donada?
+          const s = statsCategoria(cat);
+          const donada = s.piezas[info.idx] >= cat.costo;
+          tooltipEl.innerHTML = `
+            <div class="font-bold">${cat.nombre}${ubic ? ' · ' + ubic : ''}</div>
+            <div class="text-blue-200">Donación completa: <strong>$${fmt(cat.costo)}</strong></div>
+            <div class="${donada ? 'text-emerald-300' : 'text-amber-300'} mt-0.5">${donada ? '✓ Pieza donada' : '◇ Disponible · click para donar'}</div>
+          `;
+          tooltipEl.style.left = pos.x + 'px';
+          tooltipEl.style.top = pos.y + 'px';
+          tooltipEl.style.opacity = '1';
+        },
+        onClick: (info) => {
+          if (!info) return;
+          const cat = C.categorias.find(c => c.id === info.catId);
+          if (!cat) return;
+          const s = statsCategoria(cat);
+          if (s.piezas[info.idx] >= cat.costo) {
+            toast('Esta pieza ya está donada · elegí otra disponible');
+            return;
+          }
+          seleccionar(info.catId);
+          document.getElementById('aportar').scrollIntoView({ behavior: 'smooth' });
+          toast(`Pieza seleccionada: ${cat.nombre}`);
+        }
+      });
+    }
+
+    // ---- Admin panel ----
+    const adminPanel = document.getElementById('admin-panel');
+    const adminLogin = document.getElementById('admin-login');
+    const adminArea = document.getElementById('admin-area');
+    const adminStatus = document.getElementById('admin-status');
+
+    function abrirAdmin() {
+      adminPanel.classList.remove('hidden');
+      adminPanel.style.display = 'flex';
+      adminLogin.classList.remove('hidden');
+      adminArea.classList.add('hidden');
+      document.getElementById('admin-pass').value = '';
+      adminStatus.textContent = '';
+      document.body.style.overflow = 'hidden';
+    }
+    function cerrarAdmin() {
+      adminPanel.classList.add('hidden');
+      adminPanel.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+    document.getElementById('admin-close').addEventListener('click', cerrarAdmin);
+    adminPanel.addEventListener('click', e => { if (e.target === adminPanel) cerrarAdmin(); });
+
+    document.getElementById('admin-entrar').addEventListener('click', () => {
+      const pass = document.getElementById('admin-pass').value;
+      if (pass && pass === C.admin_password) {
+        adminLogin.classList.add('hidden');
+        adminArea.classList.remove('hidden');
+      } else {
+        toast('Clave incorrecta');
+      }
+    });
+    document.getElementById('admin-pass').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('admin-entrar').click();
+    });
+
+    document.getElementById('admin-reset').addEventListener('click', async () => {
+      if (!confirm('¿Seguro que querés borrar TODAS las donaciones? No se puede deshacer.')) return;
+      const btn = document.getElementById('admin-reset');
+      btn.disabled = true;
+      try {
+        if (SB) {
+          adminStatus.textContent = 'Borrando comprobantes…';
+          try {
+            const files = await sbListComprobantes();
+            const names = files.map(f => f.name).filter(Boolean);
+            if (names.length) await sbRemoveComprobantes(names);
+          } catch (e) { console.warn('Comprobantes no borrados:', e); }
+          adminStatus.textContent = 'Borrando donaciones…';
+          await sbDelete('donantes?id=not.is.null');
+        }
+        localStorage.removeItem(LS_KEY);
+        donantes = SB ? [] : [...C.donantes_iniciales];
+        renderTodo();
+        adminStatus.textContent = '✓ Listo. Datos reseteados.';
+        toast('✓ Donaciones reseteadas');
+        setTimeout(cerrarAdmin, 1200);
+      } catch (err) {
+        console.error(err);
+        adminStatus.textContent = 'Error: ' + err.message;
+        toast('Error al resetear');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    if (new URLSearchParams(location.search).get('admin') === '1') abrirAdmin();
+
+    // Carga inicial: trae donantes desde Supabase (o localStorage) y luego renderiza
+    cargarDonantes()
+      .then(d => { donantes = d; renderTodo(); })
+      .catch(err => {
+        console.error('Error cargando donantes:', err);
+        toast('No se pudieron cargar las donaciones — modo demo');
+        donantes = [...C.donantes_iniciales];
+        renderTodo();
+      });
+  })();
+  </script>
+</body>
+</html>
